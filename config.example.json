@@ -1,0 +1,37 @@
+{
+  "mode": "stream",
+  "endpoints": [
+    {
+      "name": "lan",
+      "url": "ws://192.168.1.50:17892/stream",
+      "timeout": 0.8
+    },
+    {
+      "name": "public",
+      "url": "wss://speech.example.com/stream",
+      "timeout": 8.0
+    }
+  ],
+  "key": "",
+  "key_file": "",
+  "hotkey": [
+    "ctrl",
+    "windows"
+  ],
+  "mode_hotkey": [
+    "alt",
+    "windows"
+  ],
+  "gesture_stream": "toggle",
+  "gesture_chunk": "hold",
+  "double_tap_seconds": 0.4,
+  "tap_max_seconds": 0.35,
+  "input_device": null,
+  "pill": "idle",
+  "pill_position": "bottom-center",
+  "smart_space_seconds": 20,
+  "agreement": 2,
+  "holdback": 1,
+  "finish_grace_seconds": 20,
+  "skip_password_fields": true
+}
