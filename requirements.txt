@@ -1,0 +1,19 @@
+# Core runtime deps. Upper bounds guard against surprise major releases that
+# could break imports on a fresh install months from now - widen deliberately
+# after testing. Dev/test extras live in requirements-dev.txt.
+requests>=2.31,<3
+sounddevice>=0.4.6,<0.6     # needs PortAudio at runtime; Win/mac wheels bundle it, Linux: apt install libportaudio2
+numpy>=1.26,<3
+onnxruntime>=1.17,<2        # Silero VAD speech-gate (app/vad.py) + the optional ONNX STT engine
+keyboard>=0.13.5,<0.14      # global hotkeys (Linux needs root to hook)
+pystray>=0.19.5,<0.20
+Pillow>=10.0,<12
+pyperclip>=1.8.2,<2
+python-dotenv>=1.0,<2
+psutil>=5.9,<7              # hardware survey + offline RAM gate (app/hardware.py)
+
+# ---- optional: Offline mode local STT engines ----
+# Installed on demand from Settings ▸ Check my hardware (or by hand). Kept out of the
+# default install to stay light. Pick ONE; both transcribe fully offline after first download.
+# faster-whisper          # CTranslate2 Whisper, great int8 on CPU
+# onnx-asr[hub]           # ONNX Whisper/Parakeet via the onnxruntime already required above

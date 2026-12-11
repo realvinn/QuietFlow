@@ -1,0 +1,17 @@
+{
+  "name": "quietflow-desktop",
+  "version": "2.0.0",
+  "private": true,
+  "description": "QuietFlow's Tauri shell - native UI over the Python engine",
+  "scripts": {
+    "dev": "tauri dev",
+    "build": "tauri build",
+    "tauri": "tauri"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "^2"
+  },
+  "dependencies": {
+    "@tauri-apps/api": "^2"
+  }
+}

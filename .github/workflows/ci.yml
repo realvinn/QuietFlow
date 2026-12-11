@@ -1,0 +1,70 @@
+name: CI
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    name: Test (Windows • py${{ matrix.python }})
+    runs-on: windows-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.10", "3.11", "3.12"]
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python ${{ matrix.python }}
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+          cache: pip
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Byte-compile everything
+        run: python -m compileall -q main.py launcher.py app
+
+      - name: Import smoke (full app graph)
+        run: python -c "import main; print('import OK')"
+
+      - name: Unit tests
+        run: python -m unittest discover -s tests -t . -v
+
+  linux:
+    name: Test (Linux • pure logic)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      # The unit tests only touch the cross-platform-safe modules, which need
+      # just these two packages (no PortAudio/Tk/onnxruntime required here).
+      - name: Install minimal deps
+        run: |
+          python -m pip install --upgrade pip
+          pip install requests python-dotenv
+
+      - name: Byte-compile everything
+        run: python -m compileall -q main.py launcher.py app
+
+      - name: Unit tests (pure modules)
+        run: python -m unittest discover -s tests -t . -v

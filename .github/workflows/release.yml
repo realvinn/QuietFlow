@@ -1,0 +1,96 @@
+name: Release
+
+on:
+  push:
+    tags: [ "v*" ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-exe:
+    name: Build QuietFlow.exe
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install PyInstaller
+        run: |
+          python -m pip install --upgrade pip
+          pip install pyinstaller
+
+      # Build the launcher only. It self-bootstraps Python + deps on first run.
+      # NOTE: no .env is baked here on purpose — the release exe ships WITHOUT a
+      # key, so each machine supplies its own. (`setup.bat build` bakes yours locally.)
+      - name: Build one-file launcher
+        run: pyinstaller --clean --noconfirm --onefile --noconsole --name QuietFlow launcher.py
+
+      - name: Upload build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: QuietFlow-exe
+          path: dist/QuietFlow.exe
+
+      # A lone QuietFlow.exe downloaded by itself cannot run: launcher.py expects
+      # main.py, app/, and requirements.txt beside it. Stage it next to the repo
+      # root (mirrors what `setup.bat build` does locally) so the Inno Setup installer
+      # below bundles a working copy, and so the source zip's root also has it.
+      - name: Stage launcher exe next to the source tree
+        shell: pwsh
+        run: Copy-Item dist/QuietFlow.exe QuietFlow.exe -Force
+
+      # Don't assume Inno Setup is preinstalled on windows-latest — it has been
+      # present on some runner images and dropped on others as they roll
+      # forward (see actions/runner-images issue trackers). Installing it
+      # explicitly via choco is a no-op if a matching version is already there.
+      - name: Install Inno Setup
+        shell: pwsh
+        run: choco install innosetup --no-progress -y
+
+      # Compiles installer/QuietFlow.iss into a self-contained, per-user,
+      # no-admin installer (see that file for what it bundles/excludes).
+      # /Qp = quiet but keep progress output in the log.
+      - name: Build Inno Setup installer
+        shell: pwsh
+        run: |
+          $iscc = Join-Path ${env:ProgramFiles(x86)} "Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) { throw "ISCC.exe not found at $iscc after choco install innosetup" }
+          & $iscc /Qp installer\QuietFlow.iss
+          if ($LASTEXITCODE -ne 0) { throw "ISCC compile failed with exit code $LASTEXITCODE" }
+
+      - name: Upload installer artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: QuietFlow-Setup-exe
+          path: installer/Output/QuietFlow-Setup.exe
+
+      # A zip of the tracked source tree, for anyone who'd rather run from
+      # source than use the installer. `git archive` only ever includes
+      # committed files, so .git, .venv, models/, data/, dist/, build/ and
+      # other gitignored build junk are excluded automatically.
+      - name: Build source zip
+        shell: pwsh
+        run: git archive --format=zip --output=QuietFlow-Source.zip HEAD
+
+      - name: Upload source zip artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: QuietFlow-Source-zip
+          path: QuietFlow-Source.zip
+
+      - name: Attach to GitHub Release
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            installer/Output/QuietFlow-Setup.exe
+            QuietFlow-Source.zip
+            dist/QuietFlow.exe
+          generate_release_notes: true

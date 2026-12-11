@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>QuietFlow</title>
+<link rel="stylesheet" href="pill.css" />
+</head>
+<body>
+  <!-- The whole document IS the pill. The window is transparent and frameless,
+       so anything outside .pill is genuinely see-through - no chroma key. -->
+  <div class="pill" id="pill" data-state="idle" aria-live="polite">
+    <span class="dot" id="dot"></span>
+    <span class="label" id="label">Ready</span>
+    <span class="meter" id="meter" hidden>
+      <i></i><i></i><i></i><i></i><i></i>
+    </span>
+    <span class="detail" id="detail"></span>
+  </div>
+  <script src="pill.js"></script>
+</body>
+</html>

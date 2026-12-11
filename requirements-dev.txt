@@ -1,0 +1,5 @@
+# Developer / test dependencies. Runtime deps live in requirements.txt.
+# The test suite is hermetic and also runs under the stdlib's unittest
+# (no install needed): python -m unittest discover -s tests -t .
+-r requirements.txt
+pytest>=8,<9

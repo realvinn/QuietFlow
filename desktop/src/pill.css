@@ -1,0 +1,185 @@
+/* QuietFlow status pill.
+ *
+ * The window behind this is transparent and frameless, so the rounded corners,
+ * the blur, and the shadow are REAL per-pixel alpha. The tkinter version had to
+ * chroma-key a solid colour to fake transparency, which is why its corners were
+ * hard-edged and it could never carry a shadow.
+ *
+ * One rule governs everything here: the pill must be glanceable in peripheral
+ * vision while the user's attention is on the text they are dictating. State is
+ * carried by colour AND motion AND text, never by colour alone.
+ */
+
+:root {
+  --bg:        rgba(28, 28, 30, 0.82);
+  --border:    rgba(255, 255, 255, 0.10);
+  --fg:        rgba(255, 255, 255, 0.95);
+  --muted:     rgba(235, 235, 245, 0.55);
+
+  --idle:      #8e8e93;
+  --recording: #ff453a;
+  --processing:#ffd60a;
+  --done:      #30d158;
+  --error:     #ff9f0a;
+
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+html, body {
+  width: 100%;
+  height: 100%;
+  background: transparent;      /* the window itself shows through */
+  overflow: hidden;
+  /* The overlay is decoration, never a click target. */
+  user-select: none;
+  -webkit-user-select: none;
+  cursor: default;
+}
+
+body {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: "Segoe UI Variable Display", "Segoe UI", system-ui, -apple-system, sans-serif;
+}
+
+.pill {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  /* Deliberately NOT max-width:100%. The pill must lay out at its natural width
+   * so JS can measure what it WANTS and grow the OS window to match. Constraining
+   * it to the viewport makes the measurement circular: it can only ever report the
+   * window it is already trapped in, so the window can never grow. */
+  width: max-content;
+  flex: none;
+  padding: 11px 18px;
+  border-radius: 999px;
+
+  background: var(--bg);
+  border: 1px solid var(--border);
+  color: var(--fg);
+  font-size: 13px;
+  line-height: 1;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+
+  -webkit-backdrop-filter: saturate(180%) blur(20px);
+  backdrop-filter: saturate(180%) blur(20px);
+  box-shadow:
+    0 8px 28px rgba(0, 0, 0, 0.45),
+    0 1px 0 rgba(255, 255, 255, 0.06) inset;
+
+  opacity: 0;
+  transform: translateY(8px) scale(0.97);
+  transition: opacity 0.18s var(--ease), transform 0.18s var(--ease);
+}
+
+.pill.visible {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+}
+
+/* ---------------------------------------------------------------- the dot -- */
+
+.dot {
+  flex: none;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--idle);
+  transition: background-color 0.2s var(--ease), box-shadow 0.2s var(--ease);
+}
+
+[data-state="recording"]  .dot { background: var(--recording); animation: breathe 1.25s ease-in-out infinite; }
+[data-state="processing"] .dot { background: var(--processing); animation: spin 0.9s linear infinite; }
+[data-state="done"]       .dot { background: var(--done);  box-shadow: 0 0 0 4px rgba(48, 209, 88, 0.16); }
+[data-state="error"]      .dot { background: var(--error); box-shadow: 0 0 0 4px rgba(255, 159, 10, 0.16); }
+
+@keyframes breathe {
+  0%, 100% { box-shadow: 0 0 0 0   rgba(255, 69, 58, 0.55); }
+  50%      { box-shadow: 0 0 0 7px rgba(255, 69, 58, 0.00); }
+}
+
+/* A ring, so "working" reads as motion even at the edge of vision. */
+[data-state="processing"] .dot {
+  background: transparent;
+  border: 2px solid var(--processing);
+  border-top-color: transparent;
+  width: 11px;
+  height: 11px;
+}
+
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* -------------------------------------------------------------- the label -- */
+
+.label {
+  font-weight: 500;
+  /* A hard pixel cap, not a percentage: the window grows to fit the label, so a
+   * percentage cap would be circular. Beyond this the text ellipsises rather than
+   * producing an absurdly wide overlay. Matches the 900px clamp in resize_pill. */
+  max-width: 640px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.detail {
+  color: var(--muted);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;   /* a ticking timer must not jitter */
+}
+
+.detail:empty { display: none; }
+
+/* -------------------------------------------------------- the level meter -- */
+
+.meter {
+  display: inline-flex;
+  align-items: center;
+  gap: 2.5px;
+  height: 14px;
+}
+
+.meter[hidden] { display: none; }
+
+/* Bars are a FIXED 14px tall and scaled on the Y axis. Animating `height` would
+ * re-run layout on every frame of a 60fps meter; a transform is composited on the
+ * GPU and touches neither layout nor paint. */
+.meter i {
+  display: block;
+  width: 2.5px;
+  height: 14px;
+  border-radius: 2px;
+  background: var(--recording);
+  opacity: 0.85;
+  transform-origin: center;
+  transform: scaleY(0.28);
+  transition: transform 0.09s linear;
+  will-change: transform;
+}
+
+/* Idle animation so the meter looks alive before real levels arrive. */
+[data-state="recording"] .meter i { animation: speak 0.85s ease-in-out infinite; }
+.meter i:nth-child(1) { animation-delay: 0.00s; }
+.meter i:nth-child(2) { animation-delay: 0.11s; }
+.meter i:nth-child(3) { animation-delay: 0.22s; }
+.meter i:nth-child(4) { animation-delay: 0.33s; }
+.meter i:nth-child(5) { animation-delay: 0.44s; }
+
+@keyframes speak {
+  0%, 100% { transform: scaleY(0.28); }
+  50%      { transform: scaleY(0.93); }
+}
+
+/* Live levels from the engine override the idle animation. */
+.meter.live i { animation: none; }
+
+/* --------------------------------------------------------- accessibility -- */
+
+@media (prefers-reduced-motion: reduce) {
+  .pill, .dot, .meter i { transition: none; animation: none !important; }
+  .pill { opacity: 1; transform: none; }
+}

@@ -1,0 +1,72 @@
+# ───────────────────────── Python ─────────────────────────
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+*.egg
+*.egg-info/
+.eggs/
+*.spec
+
+# PyInstaller / build output
+dist/
+build/
+
+# ─────────────── Virtual environments / interpreters ───────────────
+venv/
+.venv/
+env/
+ENV/
+.python/                 # private embeddable Python the launcher downloads
+
+# ───────────────────── Secrets / environment ─────────────────────
+# .env holds your API key(s) and is NEVER committed. Copy .env.example -> .env
+# and paste your own key. See SECURITY.md if a key is ever committed by mistake.
+.env
+.env.local
+*.env.local
+.env.*.local
+
+# ──────────────────── Launcher / build artifacts ────────────────────
+QuietFlow.exe
+launcher.log
+build.log
+python-installer.exe
+python-embed.zip
+get-pip.py
+installer/Output/        # Inno Setup compiled installers
+
+# ───────────────────────── Runtime data ─────────────────────────
+# The WHOLE directory, not a list of filenames. dictionary.txt, corrections.json
+# and snippets.json used to fall through this list, so the first custom term a
+# user saved left an untracked file in the tree — and updater.pull() refuses to
+# run on a dirty tree, which silently disabled auto-update forever.
+data/
+
+# Offline STT model cache (HF_HOME) — downloaded on demand, never committed (v2)
+models/
+
+# ─────────────────────── Tooling caches ───────────────────────
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+*.bak
+*.tmp
+
+# ───────────────────────────── IDE ─────────────────────────────
+.vscode/
+.idea/
+*.iml
+*.code-workspace
+
+# ───────────────────────────── OS ─────────────────────────────
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# --- Runtime / user config (generated from app/config.py DEFAULTS) ---
+# Untracked so per-machine settings do not block the git-pull self-updater
+# (app/updater.py refuses to update on a dirty working tree).
+config.json

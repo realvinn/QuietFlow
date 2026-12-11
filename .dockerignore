@@ -1,0 +1,24 @@
+# Secrets — MUST come first. Without this line `docker build` copies .env into an
+# image layer, where it survives even if a later layer deletes it.
+.env
+.env.*
+!.env.example
+
+.git
+.venv
+.python
+build
+dist
+models
+data
+installer/Output
+*.exe
+*.log
+__pycache__
+**/__pycache__
+.pytest_cache
+.mypy_cache
+.ruff_cache
+
+# Personal machine settings; the image should build from config.example.json only.
+config.json
